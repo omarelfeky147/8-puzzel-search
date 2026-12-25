@@ -1,7 +1,7 @@
 from typing import Dict, List, Optional, Set, Tuple
 
 State = Tuple[int, ...]
-GOAL_STATE: State = (1, 2, 3, 4, 5, 6, 7, 8, 0)  # 0 يمثل الخانة الفارغة
+GOAL_STATE: State = (1, 2, 3, 4, 5, 6, 7, 8, 0)
 
 
 def print_board(state: State) -> None:
@@ -41,7 +41,6 @@ def dfs_8_puzzle(
     if start_state == GOAL_STATE:
         return ([], 0)
 
-    # Stack عناصره: (state, path_of_actions_and_states, depth)
     stack: List[Tuple[State, List[Tuple[str, State]], int]] = [
         (start_state, [], 0)
     ]
@@ -63,7 +62,6 @@ def dfs_8_puzzle(
         visited.add(current)
         nodes_expanded += 1
 
-        # نعكس الجيران عند الدفع للـ stack للحفاظ على ترتيب استكشاف منطقي
         for next_state, action in reversed(get_neighbors(current)):
             if next_state not in visited:
                 stack.append((next_state, path + [(action, next_state)], depth + 1))
@@ -72,7 +70,6 @@ def dfs_8_puzzle(
 
 
 if __name__ == "__main__":
-    # حالة ابتدائية قريبة من الهدف لتجربة DFS بسرعة
     start: State = (1, 2, 3, 4, 5, 6, 0, 7, 8)
     max_depth = 20
 
