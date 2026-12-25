@@ -1,88 +1,88 @@
-from typing import Dict, List, Optional, Set, Tuple
+GOAL_STATE = (1, 2, 3,
+              4, 5, 6,
+              7, 8, 0)
 
-State = Tuple[int, ...]
-GOAL_STATE: State = (1, 2, 3, 4, 5, 6, 7, 8, 0)
 
-
-def print_board(state: State) -> None:
+def print_board(state):
     for i in range(0, 9, 3):
-        row = state[i : i + 3]
+        row = state[i:i + 3]
         print(" ".join("." if x == 0 else str(x) for x in row))
-    print("-" * 10)
+    print("-" * 9)
 
 
-def get_neighbors(state: State) -> List[Tuple[State, str]]:
-    neighbors: List[Tuple[State, str]] = []
+def get_neighbors(state):
     zero_idx = state.index(0)
     row, col = divmod(zero_idx, 3)
 
     moves = [
-        (-1, 0, "UP"),
-        (1, 0, "DOWN"),
-        (0, -1, "LEFT"),
-        (0, 1, "RIGHT"),
+        ("Up", -1, 0),
+        ("Down", 1, 0),
+        ("Left", 0, -1),
+        ("Right", 0, 1),
     ]
 
-    for dr, dc, action in moves:
+    neighbors = []
+    for name, dr, dc in moves:
         nr, nc = row + dr, col + dc
         if 0 <= nr < 3 and 0 <= nc < 3:
             new_idx = nr * 3 + nc
-            board_list = list(state)
-            board_list[zero_idx], board_list[new_idx] = board_list[new_idx], board_list[zero_idx]
-            neighbors.append((tuple(board_list), action))
-
+            state_list = list(state)
+            state_list[zero_idx], state_list[new_idx] = state_list[new_idx], state_list[zero_idx]
+            neighbors.append((name, tuple(state_list)))
     return neighbors
 
 
-def dfs_8_puzzle(
-    start_state: State,
-    max_depth: int = 30,
-) -> Optional[Tuple[List[Tuple[str, State]], int]]:
+def dfs_8_puzzle(start_state, max_depth=30):
     if start_state == GOAL_STATE:
-        return ([], 0)
+        return [], [start_state], 1
 
-    stack: List[Tuple[State, List[Tuple[str, State]], int]] = [
-        (start_state, [], 0)
-    ]
-    visited: Set[State] = set()
+    stack = [(start_state, [], [start_state], 0)]
+    visited = set()
     nodes_expanded = 0
 
     while stack:
-        current, path, depth = stack.pop()
+        state, moves, states, depth = stack.pop()
 
-        if current == GOAL_STATE:
-            return (path, nodes_expanded)
+        if state == GOAL_STATE:
+            return moves, states, nodes_expanded
 
         if depth >= max_depth:
             continue
 
-        if current in visited:
+        if state in visited:
             continue
+        visited.add(state)
 
-        visited.add(current)
         nodes_expanded += 1
 
-        for next_state, action in reversed(get_neighbors(current)):
+        for move_name, next_state in reversed(get_neighbors(state)):
             if next_state not in visited:
-                stack.append((next_state, path + [(action, next_state)], depth + 1))
+                stack.append((
+                    next_state,
+                    moves + [move_name],
+                    states + [next_state],
+                    depth + 1
+                ))
 
-    return None
+    return None, [], nodes_expanded
 
 
 if __name__ == "__main__":
-    start: State = (1, 2, 3, 4, 5, 6, 0, 7, 8)
-    max_depth = 20
+    start = (1, 2, 3,
+             4, 5, 6,
+             0, 7, 8)
 
     print("Initial State:")
     print_board(start)
 
-    result = dfs_8_puzzle(start, max_depth=max_depth)
+    moves, states, expanded = dfs_8_puzzle(start, max_depth=25)
 
-    if result is None:
-        print(f"لم يتم العثور على حل ضمن العمق الأقصى {max_depth}.")
+    if moves is not None:
+        print(f"Solved in {len(moves)} moves (expanded {expanded} nodes).")
+        print("Moves:", " -> ".join(moves))
+        print("\nSteps:")
+        for i, st in enumerate(states):
+            print(f"Step {i}:")
+            print_board(st)
     else:
-        path, expanded = result
-        print(f"تم إيجاد حل في {len(path)} خطوة (عدد العقد المتوسع منها: {expanded})\n")
-        for step_num, (action, state) in enumerate(path, start=1):
-            print(f"Step {step_num}: {action}")
-            print_board(state)
+        print(f"No solution found within max_depth (expanded {expanded} nodes).")
